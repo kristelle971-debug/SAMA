@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediPlan Pro — Simulateur ERP Cabinet Médical</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --sidebar: #1a2744;
+    --sidebar-hover: #243461;
+    --accent: #2563eb;
+    --accent2: #0ea5e9;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --urgent: #9333ea;
+    --white: #ffffff;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --muted: #64748b;
+    --light: #f8fafc;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; overflow: hidden; font-size: 14px; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 220px; min-width: 220px; background: var(--sidebar); color: #fff;
+    display: flex; flex-direction: column; padding: 0; z-index: 10;
+  }
+  .sidebar-logo {
+    padding: 20px 18px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .sidebar-logo .logo-title { font-size: 17px; font-weight: 700; color: #fff; letter-spacing: -.3px; }
+  .sidebar-logo .logo-sub { font-size: 10px; color: rgba(255,255,255,.45); letter-spacing: .5px; text-transform: uppercase; margin-top: 2px; }
+  .sidebar-doctor {
+    padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.08);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .doc-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#3b82f6,#06b6d4); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .doc-info .doc-name { font-size: 13px; font-weight: 600; }
+  .doc-info .doc-spec { font-size: 11px; color: rgba(255,255,255,.45); }
+  .sidebar-nav { flex: 1; padding: 10px 0; }
+  .nav-section { font-size: 10px; color: rgba(255,255,255,.3); letter-spacing: .8px; text-transform: uppercase; padding: 14px 18px 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 18px;
+    cursor: pointer; transition: background .15s; color: rgba(255,255,255,.7);
+    font-size: 13px; font-weight: 500; border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+  .nav-item.active { background: var(--sidebar-hover); color: #fff; border-left-color: #3b82f6; }
+  .nav-item .icon { font-size: 16px; width: 18px; text-align: center; }
+  .sidebar-footer { padding: 14px 18px; border-top: 1px solid rgba(255,255,255,.08); font-size: 11px; color: rgba(255,255,255,.3); }
+
+  /* MAIN */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar {
+    background: var(--white); border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 16px;
+    flex-shrink: 0;
+  }
+  .topbar-title { font-size: 16px; font-weight: 700; color: var(--text); flex: 1; }
+  .topbar-date { font-size: 12px; color: var(--muted); background: var(--light); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); }
+  .btn {
+    padding: 7px 16px; border-radius: 7px; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--light); color: var(--text); }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  #content { flex: 1; overflow-y: auto; padding: 20px 24px; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* AGENDA */
+  .agenda-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .week-nav { display: flex; align-items: center; gap: 8px; }
+  .week-nav button { background: var(--white); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 14px; color: var(--text); }
+  .week-nav button:hover { background: var(--light); }
+  .week-label { font-size: 14px; font-weight: 600; color: var(--text); min-width: 180px; text-align: center; }
+  .view-tabs { display: flex; gap: 2px; background: var(--border); border-radius: 7px; padding: 2px; }
+  .view-tab { padding: 5px 14px; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); transition: all .15s; }
+  .view-tab.active { background: var(--white); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .agenda-grid { background: var(--white); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow); }
+  .agenda-days-header { display: grid; grid-template-columns: 60px repeat(5, 1fr); border-bottom: 2px solid var(--border); }
+  .agenda-days-header .day-col {
+    padding: 10px 8px; text-align: center; border-left: 1px solid var(--border);
+    font-size: 12px; font-weight: 600;
+  }
+  .agenda-days-header .day-col .day-name { color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-size: 10px; }
+  .agenda-days-header .day-col .day-num { font-size: 20px; font-weight: 700; color: var(--text); line-height: 1.1; }
+  .agenda-days-header .day-col.today .day-num { color: var(--accent); }
+  .agenda-days-header .day-col.today { background: #eff6ff; }
+  .agenda-body { display: grid; grid-template-columns: 60px repeat(5, 1fr); }
+  .time-col { border-right: 1px solid var(--border); }
+  .time-slot { height: 52px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: flex-end; padding: 4px 8px 0 0; font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .day-slots { border-left: 1px solid var(--border); position: relative; }
+  .slot {
+    height: 52px; border-bottom: 1px solid #f1f5f9; position: relative;
+    cursor: pointer; transition: background .1s;
+  }
+  .slot:hover { background: #f0f9ff; }
+  .slot.blocked { background: repeating-linear-gradient(45deg,#fef3c7,#fef3c7 4px,#fff9e6 4px,#fff9e6 8px); cursor: not-allowed; }
+  .slot.blocked:hover { background: repeating-linear-gradient(45deg,#fde68a,#fde68a 4px,#fef3c7 4px,#fef3c7 8px); }
+  .rdv-block {
+    position: absolute; left: 3px; right: 3px; border-radius: 6px;
+    padding: 4px 7px; font-size: 11px; font-weight: 600; cursor: pointer;
+    overflow: hidden; z-index: 2; transition: opacity .15s, transform .1s;
+    border-left: 3px solid transparent;
+  }
+  .rdv-block:hover { opacity: .85; transform: scale(1.01); }
+  .rdv-block .rdv-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rdv-block .rdv-type { font-size: 10px; opacity: .8; }
+  .rdv-normal { background: #dbeafe; border-left-color: var(--accent); color: #1e40af; }
+  .rdv-urgent { background: #f3e8ff; border-left-color: var(--urgent); color: #6b21a8; }
+  .rdv-long { background: #dcfce7; border-left-color: var(--success); color: #166534; }
+  .rdv-cancelled { background: #f1f5f9; border-left-color: #94a3b8; color: #94a3b8; text-decoration: line-through; }
+  .blocked-label { padding: 4px 8px; font-size: 10px; font-weight: 700; color: var(--warning); text-transform: uppercase; letter-spacing: .5px; }
+
+  /* PATIENTS */
+  .search-bar { position: relative; margin-bottom: 16px; }
+  .search-bar input { width: 100%; padding: 10px 16px 10px 40px; border: 1px solid var(--border); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; background: var(--white); outline: none; transition: border .15s; }
+  .search-bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .search-bar .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
+  .patients-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .patient-card {
+    background: var(--white); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; cursor: pointer; transition: all .15s; box-shadow: var(--shadow);
+  }
+  .patient-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+  .patient-card .pc-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .patient-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .patient-card .pc-name { font-weight: 700; font-size: 14px; }
+  .patient-card .pc-ddn { font-size: 12px; color: var(--muted); }
+  .patient-card .pc-info { font-size: 12px; color: var(--muted); display: flex; gap: 12px; }
+  .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-green { background: #dcfce7; color: #166534; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+  .badge-purple { background: #f3e8ff; color: #6b21a8; }
+  .badge-orange { background: #ffedd5; color: #9a3412; }
+  .badge-gray { background: #f1f5f9; color: #475569; }
+
+  /* PATIENT DETAIL */
+  .patient-detail-header { display: flex; align-items: flex-start; gap: 16px; background: var(--white); border-radius: 12px; padding: 20px; border: 1px solid var(--border); margin-bottom: 16px; box-shadow: var(--shadow); }
+  .patient-big-avatar { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; flex-shrink: 0; }
+  .pd-name { font-size: 20px; font-weight: 700; }
+  .pd-meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .pd-badges { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .info-card { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .info-card h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 10px; }
+  .info-row { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #f8fafc; font-size: 13px; }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .label { color: var(--muted); }
+  .info-row .value { font-weight: 600; }
+  .history-list { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: var(--shadow); }
+  .history-list h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 12px; }
+  .history-item { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f8fafc; }
+  .history-item:last-child { border-bottom: none; }
+  .h-date { font-size: 12px; font-family: 'DM Mono', monospace; color: var(--muted); min-width: 80px; }
+  .h-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .h-info { flex: 1; font-size: 13px; }
+  .h-status { font-size: 11px; }
+
+  /* MODAL */
+  .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.4); z-index: 100; display: flex; align-items: flex-start; justify-content: center; backdrop-filter: blur(2px); overflow-y: auto; padding: 16px; }
+  .overlay.hidden { display: none; }
+  .modal { background: var(--white); border-radius: 14px; padding: 0; width: 520px; max-width: 95vw; max-height: 90vh; box-shadow: var(--shadow-lg); overflow: hidden; animation: modalIn .2s ease; display: flex; flex-direction: column; margin: auto; }
+  @keyframes modalIn { from { opacity: 0; transform: scale(.95) translateY(10px); } to { opacity: 1; transform: none; } }
+  .modal-header { padding: 18px 22px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .modal-header h3 { font-size: 16px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--muted); line-height: 1; padding: 2px 6px; border-radius: 4px; }
+  .modal-close:hover { background: var(--light); color: var(--text); }
+  .modal-body { padding: 20px 22px; overflow-y: auto; flex: 1; }
+  .modal-footer { padding: 14px 22px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 7px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+    outline: none; transition: border .15s; background: var(--white);
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .urgence-toggle { display: flex; gap: 8px; }
+  .urgence-btn { padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; border: 2px solid transparent; transition: all .15s; }
+  .urgence-btn.normal { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+  .urgence-btn.urgent { background: #f3e8ff; color: #6b21a8; border-color: #c4b5fd; }
+  .urgence-btn.active { transform: scale(1.04); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .urgence-btn:not(.active) { opacity: .5; }
+  .alert-msg { padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .alert-warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .alert-danger { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+  .alert-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+  .alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+
+  /* NOTIFICATIONS */
+  #notif-container { position: fixed; top: 16px; right: 16px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+  .notif { padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg); animation: notifIn .25s ease; max-width: 320px; display: flex; align-items: center; gap: 8px; }
+  @keyframes notifIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+  .notif-success { background: #166534; color: #fff; }
+  .notif-error { background: var(--danger); color: #fff; }
+  .notif-info { background: var(--accent); color: #fff; }
+  .notif-warning { background: var(--warning); color: #fff; }
+
+  /* STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: var(--shadow); }
+  .stat-card .stat-val { font-size: 28px; font-weight: 800; color: var(--text); line-height: 1; }
+  .stat-card .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat-card .stat-icon { font-size: 22px; margin-bottom: 8px; }
+
+  /* URGENCE INDICATOR */
+  .urgence-indicator { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: #fef3c7; border: 1px solid #fde68a; border-radius: 20px; font-size: 12px; font-weight: 600; color: #92400e; }
+  .urgence-indicator .dot { width: 8px; height: 8px; background: var(--warning); border-radius: 50%; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(.85)} }
+
+  /* RGPD BADGE */
+  .rgpd-notice { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 12px; color: #1e40af; margin-bottom: 14px; }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; }
+  .back-btn { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 14px; padding: 6px 0; }
+  .back-btn:hover { color: #1d4ed8; }
+  .section-title { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 16px; }
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .actions-bar { display: flex; gap: 8px; }
+
+  /* Plages bloquées */
+  .plages-list { display: flex; flex-direction: column; gap: 8px; }
+  .plage-item { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); }
+  .plage-item.active-plage { border-left: 4px solid var(--warning); }
+  .plage-info { flex: 1; }
+  .plage-info .plage-label { font-weight: 700; font-size: 14px; }
+  .plage-info .plage-time { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-title">🏥 Cabinet Dr MARTIN</div>
+    <div class="logo-sub" style="font-size:9px;line-height:1.6">
+      📞 0590 38 42 10<br>
+      📱 SMS confirmation : 0690 00 11 22<br>
+      3 rue Frébault — Pointe-à-Pitre
+    </div>
+  </div>
+  <div class="sidebar-doctor">
+    <div class="doc-avatar">DM</div>
+    <div class="doc-info">
+      <div class="doc-name">Dr MARTIN</div>
+      <div class="doc-spec">Médecine générale</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Planning</div>
+    <div class="nav-item active" onclick="showView('agenda')"><span class="icon">📅</span> Agenda</div>
+    <div class="nav-item" onclick="showView('plages')"><span class="icon">🔒</span> Plages bloquées</div>
+    <div class="nav-section">Patients</div>
+    <div class="nav-item" onclick="showView('patients')"><span class="icon">👥</span> Patients</div>
+    <div class="nav-section">Actions</div>
+    <div class="nav-item" onclick="openNewRdvModal()"><span class="icon">➕</span> Nouveau rdv</div>
+  </nav>
+  <div class="sidebar-footer">Formation SAMA · Simulateur pédagogique</div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div class="topbar-title" id="topbar-title">Agenda de la semaine</div>
+    <div class="urgence-indicator"><span class="dot"></span> 1 urgence aujourd'hui</div>
+    <div class="topbar-date" id="topbar-date"></div>
+    <button class="btn btn-primary" onclick="openNewRdvModal()">➕ Nouveau rdv</button>
+  </div>
+  <div id="content">
+
+    <!-- AGENDA VIEW -->
+    <div class="view active" id="view-agenda">
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-val" id="stat-total">0</div><div class="stat-label">Rdv aujourd'hui</div></div>
+        <div class="stat-card"><div class="stat-icon">⚡</div><div class="stat-val" id="stat-urgent">0</div><div class="stat-label">Urgences</div></div>
+        <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-val" id="stat-cancel">0</div><div class="stat-label">Annulations</div></div>
+        <div class="stat-card"><div class="stat-icon">👤</div><div class="stat-val">12</div><div class="stat-label">Patients actifs</div></div>
+      </div>
+      <div class="agenda-header">
+        <div class="week-nav">
+          <button onclick="changeWeek(-1)">◀</button>
+          <div class="week-label" id="week-label"></div>
+          <button onclick="changeWeek(1)">▶</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="goToday()">Aujourd'hui</button>
+        <div style="flex:1"></div>
+      </div>
+      <div class="agenda-grid">
+        <div class="agenda-days-header">
+          <div style="background:var(--light);"></div>
+          <div class="day-col" id="day-col-0"></div>
+          <div class="day-col" id="day-col-1"></div>
+          <div class="day-col" id="day-col-2"></div>
+          <div class="day-col" id="day-col-3"></div>
+          <div class="day-col" id="day-col-4"></div>
+        </div>
+        <div class="agenda-body" id="agenda-body"></div>
+      </div>
+    </div>
+
+    <!-- PATIENTS VIEW -->
+    <div class="view" id="view-patients">
+      <div class="section-title">Patients du cabinet</div>
+      <div class="rgpd-notice">🔒 <strong>RGPD :</strong> Ces données sont confidentielles. Accès réservé au personnel autorisé du cabinet.</div>
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="patient-search" placeholder="Rechercher par nom, prénom, date de naissance..." oninput="filterPatients()" />
+      </div>
+      <div class="patients-grid" id="patients-grid"></div>
+    </div>
+
+    <!-- PATIENT DETAIL VIEW -->
+    <div class="view" id="view-patient-detail">
+      <div class="back-btn" onclick="showView('patients')">← Retour à la liste</div>
+      <div id="patient-detail-content"></div>
+    </div>
+
+    <!-- PLAGES BLOQUÉES VIEW -->
+    <div class="view" id="view-plages">
+      <div class="flex-between" style="margin-bottom:16px">
+        <div class="section-title" style="margin-bottom:0">Plages bloquées & indisponibilités</div>
+        <button class="btn btn-warning" onclick="openPlageModal()">➕ Bloquer une plage</button>
+      </div>
+      <div class="alert-msg alert-warning">⚠️ Les plages bloquées ne peuvent pas recevoir de rdv. Toute modification doit être validée par le médecin.</div>
+      <div class="plages-list" id="plages-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL NOUVEAU RDV -->
+<div class="overlay hidden" id="modal-rdv">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-rdv-title">Nouveau rendez-vous</h3>
+      <button class="modal-close" onclick="closeModal('modal-rdv')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="rgpd-notice">🔒 Vérifier l'identité complète avant de valider (identitovigilance)</div>
+      <div id="modal-rdv-alert"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nom de naissance *</label>
+          <input type="text" id="rdv-nom" placeholder="ex : FORTUNÉ" oninput="checkDoublon()" />
+        </div>
+        <div class="form-group">
+          <label>Prénom *</label>
+          <input type="text" id="rdv-prenom" placeholder="ex : Claudine" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Date de naissance *</label>
+        <input type="date" id="rdv-ddn" oninput="checkDoublon()" />
+      </div>
+      <div id="doublon-alert"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date du rendez-vous *</label>
+          <input type="date" id="rdv-date" />
+        </div>
+        <div class="form-group">
+          <label>Heure *</label>
+          <select id="rdv-heure">
+            <option value="">-- Choisir --</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Type de consultation *</label>
+        <select id="rdv-type">
+          <option value="">-- Choisir --</option>
+          <option value="Consultation simple" data-dur="15">Consultation simple (15 min)</option>
+          <option value="Bilan de santé" data-dur="30">Bilan de santé (30 min)</option>
+          <option value="Suivi post-opératoire" data-dur="45">Suivi post-opératoire (45 min)</option>
+          <option value="Premier rdv" data-dur="30">Premier rendez-vous (30 min)</option>
+          <option value="Urgence" data-dur="15">Urgence (15 min)</option>
+          <option value="Renouvellement ordonnance" data-dur="10">Renouvellement ordonnance (10 min)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Niveau de priorité</label>
+        <div class="urgence-toggle">
+          <div class="urgence-btn normal active" onclick="setUrgence('normal',this)">🟦 Normal</div>
+          <div class="urgence-btn urgent" onclick="setUrgence('urgent',this)">🟣 Urgence</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Téléphone contact *</label>
+        <input type="tel" id="rdv-tel" placeholder="ex : 0690 XX XX XX" />
+      </div>
+      <div class="form-group">
+        <label>Note (motif, informations particulières)</label>
+        <textarea id="rdv-note" rows="2" placeholder="Mobilité réduite, interprète nécessaire, adressage Dr VALÈRE..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-rdv')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveRdv()">✅ Enregistrer le rdv</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETAIL RDV -->
+<div class="overlay hidden" id="modal-detail-rdv">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Détail du rendez-vous</h3>
+      <button class="modal-close" onclick="closeModal('modal-detail-rdv')">✕</button>
+    </div>
+    <div class="modal-body" id="modal-detail-body"></div>
+    <div class="modal-footer" id="modal-detail-footer"></div>
+  </div>
+</div>
+
+<!-- MODAL MODIFIER RDV -->
+<div class="overlay hidden" id="modal-modifier-rdv">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Modifier le rendez-vous</h3>
+      <button class="modal-close" onclick="closeModal('modal-modifier-rdv')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert-msg alert-info">ℹ️ Toute modification est tracée automatiquement dans le dossier patient.</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nouvelle date</label>
+          <input type="date" id="mod-date" />
+        </div>
+        <div class="form-group">
+          <label>Nouvel horaire</label>
+          <select id="mod-heure"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Motif de modification *</label>
+        <select id="mod-motif">
+          <option value="">-- Choisir un motif --</option>
+          <option>Demande du patient</option>
+          <option>Indisponibilité médecin</option>
+          <option>Conflit de planning</option>
+          <option>Changement d'urgence</option>
+          <option>Autre (préciser en note)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Note complémentaire</label>
+        <textarea id="mod-note" rows="2" placeholder="Précision sur la modification..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-modifier-rdv')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveModif()">💾 Enregistrer la modification</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ANNULER RDV -->
+<div class="overlay hidden" id="modal-annuler-rdv">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Annuler le rendez-vous</h3>
+      <button class="modal-close" onclick="closeModal('modal-annuler-rdv')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert-msg alert-danger">⚠️ Cette action est irréversible. Le créneau sera libéré mais la trace sera conservée.</div>
+      <div class="form-group">
+        <label>Motif d'annulation *</label>
+        <select id="ann-motif">
+          <option value="">-- Obligatoire --</option>
+          <option>Annulé par le patient</option>
+          <option>Annulé par le cabinet</option>
+          <option>Patient non présenté</option>
+          <option>Hospitalisé</option>
+          <option>Décision médicale</option>
+          <option>Doublon détecté</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Report proposé au patient ?</label>
+        <input type="date" id="ann-report" />
+      </div>
+      <div class="form-group">
+        <label>Note de traçabilité</label>
+        <textarea id="ann-note" rows="2" placeholder="Préciser les circonstances..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-annuler-rdv')">Retour</button>
+      <button class="btn btn-danger" onclick="confirmAnnuler()">❌ Confirmer l'annulation</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PLAGE BLOQUÉE -->
+<div class="overlay hidden" id="modal-plage">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Bloquer une plage horaire</h3>
+      <button class="modal-close" onclick="closeModal('modal-plage')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert-msg alert-warning">⚠️ Le blocage de plage doit être validé par le médecin. Aucun rdv ne pourra être placé sur ce créneau.</div>
+      <div class="form-group">
+        <label>Motif du blocage *</label>
+        <select id="plage-motif">
+          <option value="">-- Choisir --</option>
+          <option>Déjeuner médecin</option>
+          <option>Formation / congrès</option>
+          <option>Congé</option>
+          <option>Réunion interne</option>
+          <option>Maintenance logiciel</option>
+          <option>Visite médicale</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="plage-date" />
+        </div>
+        <div class="form-group">
+          <label>Jour de la semaine</label>
+          <select id="plage-recurrence">
+            <option value="once">Une seule fois</option>
+            <option value="weekly">Chaque semaine (récurrent)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Heure de début *</label>
+          <input type="time" id="plage-debut" value="12:00" />
+        </div>
+        <div class="form-group">
+          <label>Heure de fin *</label>
+          <input type="time" id="plage-fin" value="14:00" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-plage')">Annuler</button>
+      <button class="btn btn-warning" onclick="savePlage()">🔒 Bloquer cette plage</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notif-container"></div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi'];
+const HORAIRES = ['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30'];
+
+let currentWeekOffset = 0;
+let selectedUrgence = 'normal';
+let editingRdvId = null;
+let cancellingRdvId = null;
+
+function getWeekStart(offset = 0) {
+  const now = new Date();
+  const day = now.getDay();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1) + offset * 7);
+  monday.setHours(0,0,0,0);
+  return monday;
+}
+
+function formatDate(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function getWeekDates(offset=0) {
+  const mon = getWeekStart(offset);
+  return Array.from({length:5}, (_,i) => {
+    const d = new Date(mon); d.setDate(mon.getDate()+i); return d;
+  });
+}
+
+// INITIAL DATA
+let rdvs = [
+  // ── LUNDI 07/04 (aujourd'hui) ──
+  { id:1,  nom:'FORTUNÉ',     prenom:'Claudine',  ddn:'1962-03-15', date:formatDate(getWeekDates(0)[0]), heure:'08:30', type:'Consultation simple',      urgence:'normal', tel:'0690112233', note:'Hypertension — renouvellement tension', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:2,  nom:'JOSEPH',      prenom:'Claudette', ddn:'1960-04-15', date:formatDate(getWeekDates(0)[0]), heure:'09:30', type:'Renouvellement ordonnance', urgence:'normal', tel:'0690334412', note:'Diabète type 2 — Metformine 1000mg', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:3,  nom:'MONTLOUIS',   prenom:'Gisèle',    ddn:'1965-08-15', date:formatDate(getWeekDates(0)[0]), heure:'10:00', type:'Consultation simple',      urgence:'normal', tel:'0590776655', note:'Suivi douleurs articulaires chroniques — résultats bilan à voir', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:4,  nom:'SAINTE-ROSE', prenom:'Claudie',   ddn:'1971-08-03', date:formatDate(getWeekDates(0)[0]), heure:'10:30', type:'Consultation simple',      urgence:'normal', tel:'0590445566', note:'Résultats scanner', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:5,  nom:'NAZAIRE',     prenom:'Béatrice',  ddn:'1966-07-29', date:formatDate(getWeekDates(0)[0]), heure:'11:00', type:'Suivi post-opératoire',    urgence:'normal', tel:'0690554433', note:'Post-op 28/05 — chirurgien Dr PAUL — patiente n a pas eu de nouvelles', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  // ── MARDI 08/04 ──
+  { id:6,  nom:'SAINTE-LUCE', prenom:'Marie-Ange',ddn:'1955-01-08', date:formatDate(getWeekDates(0)[1]), heure:'09:00', type:'Suivi post-opératoire',    urgence:'normal', tel:'0690334455', note:'Post-op genou gauche — mobilité réduite — fauteuil roulant', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:7,  nom:'VANDERVALK',  prenom:'Irène',     ddn:'1975-03-12', date:formatDate(getWeekDates(0)[1]), heure:'14:00', type:'Consultation simple',      urgence:'normal', tel:'0690553311', note:'', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:8,  nom:'FORTUNÉE',    prenom:'Marlène',   ddn:'1968-07-22', date:formatDate(getWeekDates(0)[1]), heure:'09:30', type:'Consultation simple',      urgence:'normal', tel:'0690334455', note:'Douleurs dorsales', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:9,  nom:'FORTUNÉE',    prenom:'Marlène',   ddn:'1968-07-22', date:formatDate(getWeekDates(0)[1]), heure:'11:30', type:'Consultation simple',      urgence:'normal', tel:'0690334455', note:'Douleurs dorsales chroniques — DOUBLON À VÉRIFIER', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  // ── MERCREDI 09/04 ──
+  { id:10, nom:'BERGÉ',       prenom:'Solange',   ddn:'1978-07-15', date:formatDate(getWeekDates(0)[2]), heure:'09:00', type:'Consultation simple',      urgence:'normal', tel:'0690443322', note:'', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:11, nom:'DOMBREVAL',   prenom:'Paulette',  ddn:'1971-09-03', date:formatDate(getWeekDates(0)[2]), heure:'14:00', type:'Premier rdv',              urgence:'normal', tel:'0690223344', note:'Adressage Dr VALÈRE — cardio', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  // ── JEUDI 10/04 ──
+  { id:12, nom:'JOSEPH',      prenom:'Emmanuel',  ddn:'1990-12-25', date:formatDate(getWeekDates(0)[3]), heure:'09:30', type:'Consultation simple',      urgence:'normal', tel:'0690889900', note:'', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:13, nom:'BONDIEU',     prenom:'Robert',    ddn:'1940-06-12', date:formatDate(getWeekDates(0)[3]), heure:'11:00', type:'Renouvellement ordonnance', urgence:'normal', tel:'0590667788', note:'Diabète type 2 — suivi régulier', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:14, nom:'POFFIN',      prenom:'Maurice',   ddn:'1960-03-14', date:formatDate(getWeekDates(0)[3]), heure:'14:00', type:'Consultation simple',      urgence:'normal', tel:'0690442211', note:'Patient croit avoir rdv à 11h — confirmation à lui montrer', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:15, nom:'OSCAR',       prenom:'Jules',     ddn:'1968-04-17', date:formatDate(getWeekDates(0)[3]), heure:'16:00', type:'Consultation simple',      urgence:'normal', tel:'0690556677', note:'', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  // ── VENDREDI 11/04 ──
+  { id:16, nom:'HUBERT',      prenom:'Monique',   ddn:'1966-07-29', date:formatDate(getWeekDates(0)[4]), heure:'14:00', type:'Consultation simple',      urgence:'normal', tel:'0690442200', note:'', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  { id:17, nom:'SOUSA',       prenom:'Isabelle',  ddn:'1980-04-15', date:formatDate(getWeekDates(0)[4]), heure:'15:00', type:'Consultation simple',      urgence:'normal', tel:'0690778899', note:'', statut:'confirme', createdAt:new Date().toISOString(), modifs:[] },
+  // ── SEMAINE PRÉCÉDENTE (historique visible) ──
+  { id:18, nom:'MONTLOUIS',   prenom:'Gisèle',    ddn:'1965-08-15', date:'2026-04-06', heure:'10:00', type:'Consultation simple', urgence:'normal', tel:'0590776655', note:'Rdv hier — reporté à ce matin', statut:'annule', createdAt:new Date().toISOString(), modifs:[{date:new Date().toISOString(), motif:'Reporté par le cabinet', note:'Décalé au 07/04'}] },
+  // NB: Mme ROSETTE Claire volontairement absente = piège rotation 11
+  // NB: M. FÉNELON Patrick absent = la secrétaire doit créer le rdv ECG
+  // NB: M. MONTOUT Raoul absent = à créer lors de la simulation
+  // NB: Mme QUIZOS absente = à créer lors de la simulation
+  // NB: M. VINGILE absent = doublon simulé à créer lors de la simulation
+];
+
+
+
+let patients = [
+  // Patients habituels du cabinet
+  { id:1,  nom:'FORTUNÉ',     prenom:'Claudine',   ddn:'1962-03-15', tel:'0690112233', secu:'162031509800012', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'Hypertension. Allergie pénicilline. Suivi régulier.', historique:[{date:'2026-01-10',type:'Consultation simple',statut:'ok'},{date:'2025-10-05',type:'Bilan de santé',statut:'ok'}] },
+  { id:2,  nom:'FORTUNÉ',     prenom:'Claudia',    ddn:'1985-08-15', tel:'0690112299', secu:'185081509800011', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'⚠️ Homonyme : FORTUNÉ Claudine (1962) aussi dans le cabinet.', historique:[] },
+  { id:3,  nom:'JOSEPH',      prenom:'Claudette',  ddn:'1960-04-15', tel:'0690334412', secu:'260041509800034', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Diabète type 2. Metformine 1000mg/j. Suivi trimestriel.', historique:[{date:'2026-01-20',type:'Renouvellement ordonnance',statut:'ok'}] },
+  { id:4,  nom:'JOSEPH',      prenom:'Emmanuel',   ddn:'1990-12-25', tel:'0690889900', secu:'190122509800078', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'', historique:[] },
+  { id:5,  nom:'MONTLOUIS',   prenom:'Gisèle',     ddn:'1965-08-15', tel:'0590776655', secu:'265081509800045', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'Douleurs articulaires chroniques. Bilan sanguin 06/04 — résultats à voir.', historique:[{date:'2026-01-15',type:'Consultation simple',statut:'ok'},{date:'2026-04-06',type:'Consultation simple',statut:'annulé — reporté'}] },
+  { id:6,  nom:'SAINTE-ROSE', prenom:'Claudie',    ddn:'1971-08-03', tel:'0590445566', secu:'271081209800056', medecin:'Dr MARTIN', mutuelle:'AXA',      notes:'Scanner réalisé le 03/04 — résultats reçus.', historique:[] },
+  { id:7,  nom:'NAZAIRE',     prenom:'Béatrice',   ddn:'1966-07-29', tel:'0690554433', secu:'266072909800034', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Post-op genou gauche, chirurgien Dr PAUL (Polyclinique), opération 28/05. Patiente inquiète de ne pas avoir eu de nouvelles.', historique:[] },
+  { id:8,  nom:'SAINTE-LUCE', prenom:'Marie-Ange', ddn:'1955-01-08', tel:'0690334455', secu:'155011209800067', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Post-op genou gauche (Dr ROCHE, Polyclinique). Mobilité réduite — fauteuil roulant.', historique:[{date:'2026-02-28',type:'Suivi post-opératoire',statut:'ok'}] },
+  { id:9,  nom:'VANDERVALK',  prenom:'Irène',      ddn:'1975-03-12', tel:'0690553311', secu:'275031209800012', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'', historique:[] },
+  { id:10, nom:'FORTUNÉE',    prenom:'Marlène',    ddn:'1968-07-22', tel:'0690334455', secu:'268071209800022', medecin:'Dr MARTIN', mutuelle:'Harmonie', notes:'⚠️ DOUBLON DÉTECTÉ : 2 rdvs posés mardi 08/04 (09h30 et 11h30). À clarifier avec la patiente.', historique:[] },
+  { id:11, nom:'BERGÉ',       prenom:'Solange',    ddn:'1978-07-15', tel:'0690443322', secu:'278071509800067', medecin:'Dr MARTIN', mutuelle:'Harmonie', notes:'Demande renouvellement ordonnance en plus de la consultation — prévoir +10 min.', historique:[] },
+  { id:12, nom:'DOMBREVAL',   prenom:'Paulette',   ddn:'1971-09-03', tel:'0690223344', secu:'271091209800034', medecin:'Dr MARTIN', mutuelle:'Groupama', notes:'Adressée par Dr VALÈRE (cardio) — premier contact.', historique:[] },
+  { id:13, nom:'BONDIEU',     prenom:'Robert',     ddn:'1940-06-12', tel:'0590667788', secu:'140061209600089', medecin:'Dr MARTIN', mutuelle:'Malakoff', notes:'Diabète type 2. Cholestérol. 84 ans — suivi rapproché.', historique:[{date:'2026-01-08',type:'Bilan de santé',statut:'ok'}] },
+  { id:14, nom:'POFFIN',      prenom:'Maurice',    ddn:'1960-03-14', tel:'0690442211', secu:'160031409800078', medecin:'Dr MARTIN', mutuelle:'Malakoff', notes:'Confirmation rdv envoyée par SMS le 05/04 : 14h00 jeudi.', historique:[] },
+  { id:15, nom:'OSCAR',       prenom:'Jules',      ddn:'1968-04-17', tel:'0690556677', secu:'168041209700056', medecin:'Dr MARTIN', mutuelle:'AG2R',     notes:'', historique:[] },
+  { id:16, nom:'HUBERT',      prenom:'Monique',    ddn:'1966-07-29', tel:'0690442200', secu:'266072909800089', medecin:'Dr MARTIN', mutuelle:'AG2R',     notes:'', historique:[] },
+  { id:17, nom:'SOUSA',       prenom:'Isabelle',   ddn:'1980-04-15', tel:'0690778899', secu:'280041509800045', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'', historique:[] },
+  { id:18, nom:'JOSEPH',      prenom:'Emmanuel',   ddn:'1990-12-25', tel:'0690889900', secu:'190122509800078', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'', historique:[] },
+  { id:19, nom:'CORIDON',     prenom:'Jean',       ddn:'1948-11-08', tel:'0690223344', secu:'148110809800056', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Bilan sanguin réalisé le 28/03. Résultats reçus mais non communiqués. Patient en attente depuis 10 jours.', historique:[{date:'2026-03-28',type:'Bilan de santé',statut:'ok'}] },
+  { id:20, nom:'VERNET',      prenom:'Claude',     ddn:'1947-03-06', tel:'0690554433', secu:'147030609800023', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Résultats bilan routine reçus le 07/04 (Labo Caraïbes) — tout normal.', historique:[] },
+  { id:21, nom:'PIERRE-LOUIS',prenom:'Jean',       ddn:'1978-07-22', tel:'0690445566', secu:'178072212300045', medecin:'Dr MARTIN', mutuelle:'Harmonie', notes:'', historique:[{date:'2025-02-14',type:'Bilan de santé',statut:'ok'}] },
+  { id:22, nom:'ROSETTE',     prenom:'Claire',     ddn:'1966-07-12', tel:'0690775533', secu:'266071209800034', medecin:'Dr MARTIN', mutuelle:'AXA',      notes:'Adressée par Dr VALÈRE (0590 33 44 55) — bilan coronarien urgent — ⚠️ RDV NON SAISI (erreur secrétaire R10)', historique:[] },
+  { id:23, nom:'MONTOUT',     prenom:'Raoul',      ddn:'1958-02-07', tel:'0690789090', secu:'158020709800056', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Patient sourd. Contact préféré : SMS. Prévoir interprète pour consultation.', historique:[] },
+  { id:24, nom:'QUIZOS',      prenom:'Martine',    ddn:'1978-04-15', tel:'0690775533', secu:'278041509800034', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'Douleurs dorsales — à créer lors de la simulation R9.', historique:[] },
+  { id:25, nom:'JOACHIM',     prenom:'Fernand',    ddn:'1959-07-03', tel:'0690223344', secu:'159070309800067', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Douleurs dorsales. Sa femme a appelé hier pour lui. Vérifier registre.', historique:[] },
+  { id:26, nom:'CAMILLE',     prenom:'Joëlle',     ddn:'1955-03-14', tel:'0690445566', secu:'255031409800012', medecin:'Dr MARTIN', mutuelle:'Harmonie', notes:'Palpitations depuis 1 semaine. Mari a appelé pour elle.', historique:[] },
+  { id:27, nom:'DESTIN',      prenom:'Marlène',    ddn:'1958-08-03', tel:'0690554433', secu:'258080309800023', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Traitement Amlodipine 5mg (hypertension). Ordonnance expirée depuis 3 semaines — arrêt traitement.', historique:[] },
+  { id:28, nom:'FÉNELON',     prenom:'Patrick',    ddn:'1970-07-15', tel:'0590112233', secu:'170071509800078', medecin:'Dr MARTIN', mutuelle:'AG2R',     notes:'ECG de repos prescrit. RDV à créer — prévoir 30 min minimum.', historique:[] },
+];
+
+
+
+let plagesBloquees = [
+  { id:1, motif:'Déjeuner médecin', debut:'12:30', fin:'14:00', recurrence:'weekly', date:formatDate(getWeekDates(0)[0]), actif:true },
+  { id:2, motif:'Formation DPC', debut:'14:00', fin:'18:00', recurrence:'once', date:formatDate(getWeekDates(0)[2]), actif:true },
+  { id:3, motif:'Déjeuner médecin', debut:'12:30', fin:'14:00', recurrence:'weekly', date:formatDate(getWeekDates(0)[1]), actif:true },
+  { id:4, motif:'Déjeuner médecin', debut:'12:30', fin:'14:00', recurrence:'weekly', date:formatDate(getWeekDates(0)[2]), actif:true },
+  { id:5, motif:'Déjeuner médecin', debut:'12:30', fin:'14:00', recurrence:'weekly', date:formatDate(getWeekDates(0)[3]), actif:true },
+  { id:6, motif:'Déjeuner médecin', debut:'12:30', fin:'14:00', recurrence:'weekly', date:formatDate(getWeekDates(0)[4]), actif:true },
+];
+
+
+let rdvCounter = 29;
+let plageCounter = 7;
+
+// ============================================================
+// UTILS
+// ============================================================
+function showNotif(msg, type='success') {
+  const c = document.getElementById('notif-container');
+  const n = document.createElement('div');
+  n.className = `notif notif-${type}`;
+  const icons = { success:'✅', error:'❌', info:'ℹ️', warning:'⚠️' };
+  n.textContent = (icons[type]||'') + ' ' + msg;
+  c.appendChild(n);
+  setTimeout(() => { n.style.opacity='0'; n.style.transform='translateX(40px)'; n.style.transition='all .3s'; setTimeout(()=>n.remove(),300); }, 3000);
+}
+
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const map = { agenda:'Agenda de la semaine', patients:'Patients du cabinet', plages:'Plages bloquées', 'patient-detail':'Fiche patient' };
+  document.getElementById('topbar-title').textContent = map[name] || '';
+}
+
+function setTopDate() {
+  const now = new Date();
+  document.getElementById('topbar-date').textContent = now.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+}
+
+function randomColor(str) {
+  const colors = [['#dbeafe','#1e40af'],['#dcfce7','#166534'],['#f3e8ff','#6b21a8'],['#fef3c7','#92400e'],['#fee2e2','#991b1b'],['#e0f2fe','#075985']];
+  let h = 0; for(let c of str) h = (h<<5)-h+c.charCodeAt(0); return colors[Math.abs(h)%colors.length];
+}
+
+// ============================================================
+// AGENDA
+// ============================================================
+function renderAgenda() {
+  const dates = getWeekDates(currentWeekOffset);
+  const today = formatDate(new Date());
+
+  // Headers
+  const dayNames = ['Lun','Mar','Mer','Jeu','Ven'];
+  dates.forEach((d, i) => {
+    const col = document.getElementById('day-col-'+i);
+    const isToday = formatDate(d) === today;
+    col.innerHTML = `<div class="day-name">${dayNames[i]}</div><div class="day-num">${d.getDate()}</div>`;
+    col.className = 'day-col' + (isToday?' today':'');
+  });
+
+  // Week label
+  const mon = dates[0]; const fri = dates[4];
+  document.getElementById('week-label').textContent =
+    `${mon.getDate()} ${mon.toLocaleDateString('fr-FR',{month:'short'})} — ${fri.getDate()} ${fri.toLocaleDateString('fr-FR',{month:'long', year:'numeric'})}`;
+
+  // Body
+  const body = document.getElementById('agenda-body');
+  body.innerHTML = '';
+
+  // Time col
+  const timeCol = document.createElement('div');
+  timeCol.className = 'time-col';
+  HORAIRES.forEach(h => {
+    const ts = document.createElement('div');
+    ts.className = 'time-slot';
+    ts.textContent = h;
+    timeCol.appendChild(ts);
+  });
+  body.appendChild(timeCol);
+
+  // Day cols
+  dates.forEach((d, di) => {
+    const dateStr = formatDate(d);
+    const dayCol = document.createElement('div');
+    dayCol.className = 'day-slots';
+    dayCol.style.position = 'relative';
+
+    const slotsContainer = document.createElement('div');
+    HORAIRES.forEach((h, hi) => {
+      const slot = document.createElement('div');
+      const isBlocked = plagesBloquees.some(p => p.actif && p.date === dateStr && h >= p.debut && h < p.fin);
+      slot.className = 'slot' + (isBlocked ? ' blocked' : '');
+      if (isBlocked) {
+        const bl = plagesBloquees.find(p => p.actif && p.date === dateStr && h >= p.debut && h < p.fin);
+        if (bl && h === bl.debut) {
+          slot.innerHTML = `<div class="blocked-label">🔒 ${bl.motif}</div>`;
+        }
+      } else {
+        slot.onclick = () => openNewRdvModalWithDate(dateStr, h);
+      }
+      slotsContainer.appendChild(slot);
+    });
+    dayCol.appendChild(slotsContainer);
+
+    // RDV overlay
+    const dayRdvs = rdvs.filter(r => r.date === dateStr);
+    dayRdvs.forEach(rdv => {
+      const hi = HORAIRES.indexOf(rdv.heure);
+      if (hi < 0) return;
+      const typeMap = { 'Urgence':'urgent', 'Bilan de santé':'long', 'Suivi post-opératoire':'long', 'Premier rdv':'long' };
+      const cls = rdv.statut === 'annule' ? 'cancelled' : rdv.urgence === 'urgent' ? 'urgent' : (typeMap[rdv.type] || 'normal');
+      const durMap = { 'Consultation simple':1, 'Urgence':1, 'Renouvellement ordonnance':1, 'Bilan de santé':2, 'Premier rdv':2, 'Suivi post-opératoire':3 };
+      const slots = durMap[rdv.type] || 1;
+      const block = document.createElement('div');
+      block.className = `rdv-block rdv-${cls}`;
+      block.style.top = (hi * 52 + 3) + 'px';
+      block.style.height = (slots * 52 - 6) + 'px';
+      block.innerHTML = `<div class="rdv-name">${rdv.nom} ${rdv.prenom.charAt(0)}.</div><div class="rdv-type">${rdv.heure} · ${rdv.type}</div>`;
+      block.onclick = (e) => { e.stopPropagation(); openDetailRdv(rdv.id); };
+      dayCol.appendChild(block);
+    });
+
+    body.appendChild(dayCol);
+  });
+
+  updateStats();
+}
+
+function updateStats() {
+  const today = formatDate(new Date());
+  const todayRdvs = rdvs.filter(r => r.date === today);
+  document.getElementById('stat-total').textContent = todayRdvs.filter(r=>r.statut!=='annule').length;
+  document.getElementById('stat-urgent').textContent = todayRdvs.filter(r=>r.urgence==='urgent'&&r.statut!=='annule').length;
+  document.getElementById('stat-cancel').textContent = rdvs.filter(r=>r.statut==='annule').length;
+}
+
+function changeWeek(d) { currentWeekOffset += d; renderAgenda(); }
+function goToday() { currentWeekOffset = 0; renderAgenda(); }
+
+// ============================================================
+// NOUVEAU RDV
+// ============================================================
+function openNewRdvModal() {
+  editingRdvId = null;
+  document.getElementById('modal-rdv-title').textContent = 'Nouveau rendez-vous';
+  document.getElementById('rdv-nom').value = '';
+  document.getElementById('rdv-prenom').value = '';
+  document.getElementById('rdv-ddn').value = '';
+  document.getElementById('rdv-date').value = formatDate(new Date());
+  document.getElementById('rdv-type').value = '';
+  document.getElementById('rdv-tel').value = '';
+  document.getElementById('rdv-note').value = '';
+  document.getElementById('doublon-alert').innerHTML = '';
+  document.getElementById('modal-rdv-alert').innerHTML = '';
+  setUrgence('normal', document.querySelector('.urgence-btn.normal'));
+  populateHeures('rdv-heure');
+  openModal('modal-rdv');
+}
+
+function openNewRdvModalWithDate(date, heure) {
+  openNewRdvModal();
+  document.getElementById('rdv-date').value = date;
+  document.getElementById('rdv-heure').value = heure;
+}
+
+function populateHeures(selectId, selected='') {
+  const sel = document.getElementById(selectId);
+  sel.innerHTML = '<option value="">-- Choisir --</option>';
+  HORAIRES.forEach(h => {
+    const o = document.createElement('option');
+    o.value = h; o.textContent = h;
+    if (h === selected) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function setUrgence(val, el) {
+  selectedUrgence = val;
+  document.querySelectorAll('.urgence-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function checkDoublon() {
+  const nom = document.getElementById('rdv-nom').value.trim().toUpperCase();
+  const ddn = document.getElementById('rdv-ddn').value;
+  const alert = document.getElementById('doublon-alert');
+  if (!nom) { alert.innerHTML = ''; return; }
+  const match = patients.filter(p => p.nom.toUpperCase() === nom);
+  if (match.length > 1) {
+    alert.innerHTML = `<div class="alert-msg alert-warning">⚠️ <strong>Homonyme détecté !</strong> ${match.length} patients portent ce nom. Vérifier la date de naissance.</div>`;
+  } else if (match.length === 1 && ddn && match[0].ddn !== ddn) {
+    alert.innerHTML = `<div class="alert-msg alert-danger">❌ La date de naissance ne correspond pas au dossier. Vérifier l'identité.</div>`;
+  } else if (match.length === 1) {
+    alert.innerHTML = `<div class="alert-msg alert-success">✅ Patient identifié : ${match[0].prenom} ${match[0].nom}, né(e) le ${new Date(match[0].ddn).toLocaleDateString('fr-FR')}</div>`;
+  } else {
+    alert.innerHTML = `<div class="alert-msg alert-info">ℹ️ Nouveau patient — un dossier sera créé.</div>`;
+  }
+}
+
+function saveRdv() {
+  const nom = document.getElementById('rdv-nom').value.trim();
+  const prenom = document.getElementById('rdv-prenom').value.trim();
+  const ddn = document.getElementById('rdv-ddn').value;
+  const date = document.getElementById('rdv-date').value;
+  const heure = document.getElementById('rdv-heure').value;
+  const type = document.getElementById('rdv-type').value;
+  const tel = document.getElementById('rdv-tel').value.trim();
+  const note = document.getElementById('rdv-note').value.trim();
+  const alertEl = document.getElementById('modal-rdv-alert');
+
+  if (!nom||!prenom||!ddn||!date||!heure||!type||!tel) {
+    alertEl.innerHTML = '<div class="alert-msg alert-danger">❌ Tous les champs obligatoires (*) doivent être remplis.</div>';
+    return;
+  }
+
+  // Vérifier doublon planning
+  const conflict = rdvs.find(r => r.date===date && r.heure===heure && r.statut!=='annule');
+  if (conflict) {
+    alertEl.innerHTML = `<div class="alert-msg alert-danger">❌ <strong>Conflit détecté !</strong> Le créneau ${heure} le ${new Date(date).toLocaleDateString('fr-FR')} est déjà occupé par ${conflict.nom} ${conflict.prenom}.</div>`;
+    return;
+  }
+
+  // Vérifier plage bloquée
+  const blocked = plagesBloquees.find(p => p.actif && p.date===date && heure>=p.debut && heure<p.fin);
+  if (blocked) {
+    alertEl.innerHTML = `<div class="alert-msg alert-danger">❌ Ce créneau est bloqué : <strong>${blocked.motif}</strong>. Choisir un autre horaire.</div>`;
+    return;
+  }
+
+  const newRdv = { id: rdvCounter++, nom: nom.toUpperCase(), prenom, ddn, date, heure, type, urgence: selectedUrgence, tel, note, statut:'confirme', createdAt: new Date().toISOString(), modifs:[] };
+  rdvs.push(newRdv);
+  closeModal('modal-rdv');
+  renderAgenda();
+  showNotif(`Rdv enregistré : ${nom.toUpperCase()} ${prenom} le ${new Date(date).toLocaleDateString('fr-FR')} à ${heure}`, 'success');
+}
+
+// ============================================================
+// DETAIL RDV
+// ============================================================
+function openDetailRdv(id) {
+  const rdv = rdvs.find(r => r.id===id);
+  if (!rdv) return;
+  const body = document.getElementById('modal-detail-body');
+  const footer = document.getElementById('modal-detail-footer');
+  const statusMap = { confirme: ['badge-green','Confirmé ✓'], annule: ['badge-gray','Annulé ✗'] };
+  const [badgeCls, badgeTxt] = statusMap[rdv.statut]||['badge-gray','Inconnu'];
+  const urgBadge = rdv.urgence === 'urgent' ? '<span class="badge badge-purple">⚡ Urgence</span>' : '';
+  body.innerHTML = `
+    <div style="margin-bottom:14px;">
+      <div style="font-size:18px;font-weight:800;">${rdv.prenom} ${rdv.nom}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px;">Né(e) le ${new Date(rdv.ddn).toLocaleDateString('fr-FR')} · ${rdv.tel}</div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+        <span class="badge ${badgeCls}">${badgeTxt}</span>
+        ${urgBadge}
+        <span class="badge badge-blue">${rdv.type}</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="info-row"><span class="label">📅 Date</span><span class="value">${new Date(rdv.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</span></div>
+    <div class="info-row"><span class="label">🕐 Heure</span><span class="value">${rdv.heure}</span></div>
+    <div class="info-row"><span class="label">📋 Type</span><span class="value">${rdv.type}</span></div>
+    ${rdv.note ? `<div class="info-row"><span class="label">📝 Note</span><span class="value" style="max-width:280px;text-align:right">${rdv.note}</span></div>` : ''}
+    ${rdv.modifs.length > 0 ? `<div class="divider"></div><div style="font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Historique des modifications</div>${rdv.modifs.map(m=>`<div style="font-size:12px;padding:4px 0;color:var(--muted);">• ${new Date(m.date).toLocaleDateString('fr-FR')} — ${m.motif}${m.note?(' : '+m.note):''}</div>`).join('')}` : ''}
+  `;
+  footer.innerHTML = rdv.statut !== 'annule'
+    ? `<button class="btn btn-ghost" onclick="closeModal('modal-detail-rdv')">Fermer</button>
+       <button class="btn btn-ghost" onclick="openModifierRdv(${rdv.id})">✏️ Modifier</button>
+       <button class="btn btn-danger" onclick="openAnnulerRdv(${rdv.id})">❌ Annuler</button>`
+    : `<button class="btn btn-ghost" onclick="closeModal('modal-detail-rdv')">Fermer</button>`;
+  openModal('modal-detail-rdv');
+}
+
+// ============================================================
+// MODIFIER RDV
+// ============================================================
+function openModifierRdv(id) {
+  editingRdvId = id;
+  const rdv = rdvs.find(r => r.id===id);
+  closeModal('modal-detail-rdv');
+  document.getElementById('mod-date').value = rdv.date;
+  document.getElementById('mod-motif').value = '';
+  document.getElementById('mod-note').value = '';
+  populateHeures('mod-heure', rdv.heure);
+  openModal('modal-modifier-rdv');
+}
+
+function saveModif() {
+  const motif = document.getElementById('mod-motif').value;
+  const note = document.getElementById('mod-note').value;
+  const date = document.getElementById('mod-date').value;
+  const heure = document.getElementById('mod-heure').value;
+  if (!motif) { showNotif('Le motif de modification est obligatoire', 'error'); return; }
+  const rdv = rdvs.find(r => r.id===editingRdvId);
+  if (!rdv) return;
+  const conflict = rdvs.find(r => r.id!==rdv.id && r.date===date && r.heure===heure && r.statut!=='annule');
+  if (conflict) { showNotif(`Conflit : créneau déjà occupé par ${conflict.nom} ${conflict.prenom}`, 'error'); return; }
+  rdv.modifs.push({ date: new Date().toISOString(), motif, note });
+  rdv.date = date; rdv.heure = heure;
+  closeModal('modal-modifier-rdv');
+  renderAgenda();
+  showNotif(`Rdv modifié et tracé : ${motif}`, 'success');
+}
+
+// ============================================================
+// ANNULER RDV
+// ============================================================
+function openAnnulerRdv(id) {
+  cancellingRdvId = id;
+  closeModal('modal-detail-rdv');
+  document.getElementById('ann-motif').value = '';
+  document.getElementById('ann-report').value = '';
+  document.getElementById('ann-note').value = '';
+  openModal('modal-annuler-rdv');
+}
+
+function confirmAnnuler() {
+  const motif = document.getElementById('ann-motif').value;
+  const report = document.getElementById('ann-report').value;
+  const note = document.getElementById('ann-note').value;
+  if (!motif) { showNotif('Le motif d\'annulation est obligatoire', 'error'); return; }
+  const rdv = rdvs.find(r => r.id===cancellingRdvId);
+  if (!rdv) return;
+  rdv.statut = 'annule';
+  rdv.modifs.push({ date: new Date().toISOString(), motif, note: note + (report ? ` | Report proposé : ${new Date(report).toLocaleDateString('fr-FR')}` : '') });
+  closeModal('modal-annuler-rdv');
+  renderAgenda();
+  showNotif(`Rdv annulé et tracé : ${rdv.nom} ${rdv.prenom}`, 'warning');
+}
+
+// ============================================================
+// PATIENTS
+// ============================================================
+function renderPatients(list) {
+  const grid = document.getElementById('patients-grid');
+  if (!list || list.length === 0) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><p>Aucun patient trouvé</p></div>';
+    return;
+  }
+  grid.innerHTML = list.map(p => {
+    const [bg,fg] = randomColor(p.nom);
+    const initials = p.prenom.charAt(0)+p.nom.charAt(0);
+    const age = Math.floor((Date.now()-new Date(p.ddn))/(365.25*24*3600*1000));
+    const hasHomo = patients.filter(x=>x.nom===p.nom).length > 1;
+    return `<div class="patient-card" onclick="showPatientDetail(${p.id})">
+      <div class="pc-header">
+        <div class="patient-avatar" style="background:${bg};color:${fg}">${initials}</div>
+        <div>
+          <div class="pc-name">${p.nom} ${p.prenom}</div>
+          <div class="pc-ddn">Né(e) le ${new Date(p.ddn).toLocaleDateString('fr-FR')} · ${age} ans</div>
+        </div>
+        ${hasHomo?'<span class="badge badge-orange" style="margin-left:auto">⚠️ Homon.</span>':''}
+      </div>
+      <div class="pc-info">
+        <span>📞 ${p.tel}</span>
+        <span>🏥 ${p.mutuelle}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterPatients() {
+  const q = document.getElementById('patient-search').value.toLowerCase();
+  const filtered = patients.filter(p =>
+    p.nom.toLowerCase().includes(q) || p.prenom.toLowerCase().includes(q) || p.ddn.includes(q)
+  );
+  renderPatients(filtered);
+}
+
+function showPatientDetail(id) {
+  const p = patients.find(x=>x.id===id);
+  if (!p) return;
+  const [bg,fg] = randomColor(p.nom);
+  const age = Math.floor((Date.now()-new Date(p.ddn))/(365.25*24*3600*1000));
+  const initials = p.prenom.charAt(0)+p.nom.charAt(0);
+  const hasHomo = patients.filter(x=>x.nom===p.nom).length > 1;
+  const patientRdvs = rdvs.filter(r => r.nom===p.nom && r.prenom===p.prenom);
+
+  document.getElementById('patient-detail-content').innerHTML = `
+    <div class="patient-detail-header">
+      <div class="patient-big-avatar" style="background:${bg};color:${fg}">${initials}</div>
+      <div style="flex:1">
+        <div class="pd-name">${p.nom} ${p.prenom}</div>
+        <div class="pd-meta">Né(e) le ${new Date(p.ddn).toLocaleDateString('fr-FR')} · ${age} ans · 📞 ${p.tel}</div>
+        <div class="pd-badges">
+          <span class="badge badge-blue">🏥 ${p.mutuelle}</span>
+          <span class="badge badge-green">Suivi : ${p.medecin}</span>
+          ${hasHomo?'<span class="badge badge-orange">⚠️ Homonyme présent dans le dossier</span>':''}
+        </div>
+      </div>
+    </div>
+    <div class="rgpd-notice">🔒 <strong>RGPD :</strong> Données confidentielles — accès et transmission soumis au consentement du patient.</div>
+    <div class="info-grid">
+      <div class="info-card">
+        <h4>Identité administrative</h4>
+        <div class="info-row"><span class="label">Nom de naissance</span><span class="value">${p.nom}</span></div>
+        <div class="info-row"><span class="label">Prénom</span><span class="value">${p.prenom}</span></div>
+        <div class="info-row"><span class="label">Date de naissance</span><span class="value">${new Date(p.ddn).toLocaleDateString('fr-FR')}</span></div>
+        <div class="info-row"><span class="label">N° Sécurité Sociale</span><span class="value" style="font-family:'DM Mono',monospace;font-size:12px">${p.secu}</span></div>
+        <div class="info-row"><span class="label">Mutuelle</span><span class="value">${p.mutuelle}</span></div>
+      </div>
+      <div class="info-card">
+        <h4>Informations cabinet</h4>
+        <div class="info-row"><span class="label">Médecin traitant</span><span class="value">${p.medecin}</span></div>
+        <div class="info-row"><span class="label">Téléphone</span><span class="value">${p.tel}</span></div>
+        <div class="info-row"><span class="label">Rdv à venir</span><span class="value">${patientRdvs.filter(r=>r.statut!=='annule'&&r.date>=formatDate(new Date())).length}</span></div>
+        ${p.notes ? `<div style="margin-top:8px;padding:8px;background:var(--light);border-radius:6px;font-size:12px;color:var(--text)">${p.notes}</div>` : ''}
+      </div>
+    </div>
+    <div class="history-list">
+      <h4>Historique des rendez-vous</h4>
+      ${[...p.historique, ...patientRdvs.map(r=>({date:r.date,type:r.type,statut:r.statut==='annule'?'annulé':'confirmé'}))]
+        .sort((a,b)=>b.date.localeCompare(a.date))
+        .slice(0,8)
+        .map(h=>`<div class="history-item">
+          <div class="h-date">${new Date(h.date).toLocaleDateString('fr-FR')}</div>
+          <div class="h-dot" style="background:${h.statut==='annulé'?'#94a3b8':h.statut==='ok'||h.statut==='confirmé'?'#16a34a':'#3b82f6'}"></div>
+          <div class="h-info">${h.type}</div>
+          <span class="badge ${h.statut==='annulé'?'badge-gray':'badge-green'}" style="font-size:10px">${h.statut}</span>
+        </div>`).join('') || '<div style="color:var(--muted);font-size:13px;padding:8px 0">Aucun historique disponible</div>'}
+    </div>
+  `;
+  showView('patient-detail');
+}
+
+// ============================================================
+// PLAGES BLOQUÉES
+// ============================================================
+function renderPlages() {
+  const list = document.getElementById('plages-list');
+  if (plagesBloquees.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><p>Aucune plage bloquée</p></div>';
+    return;
+  }
+  list.innerHTML = plagesBloquees.map(p => `
+    <div class="plage-item ${p.actif?'active-plage':''}">
+      <div style="font-size:22px">🔒</div>
+      <div class="plage-info">
+        <div class="plage-label">${p.motif}</div>
+        <div class="plage-time">${new Date(p.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} · ${p.debut} – ${p.fin}</div>
+        <div style="margin-top:4px">${p.recurrence==='weekly'?'<span class="badge badge-blue">Récurrent</span>':'<span class="badge badge-gray">Ponctuel</span>'}</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        ${p.actif
+          ? `<button class="btn btn-ghost btn-sm" onclick="togglePlage(${p.id})">Désactiver</button>`
+          : `<button class="btn btn-success btn-sm" onclick="togglePlage(${p.id})">Activer</button>`}
+        <button class="btn btn-danger btn-sm" onclick="deletePlage(${p.id})">Supprimer</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openPlageModal() {
+  document.getElementById('plage-motif').value = '';
+  document.getElementById('plage-date').value = formatDate(new Date());
+  document.getElementById('plage-debut').value = '12:00';
+  document.getElementById('plage-fin').value = '14:00';
+  openModal('modal-plage');
+}
+
+function savePlage() {
+  const motif = document.getElementById('plage-motif').value;
+  const date = document.getElementById('plage-date').value;
+  const debut = document.getElementById('plage-debut').value;
+  const fin = document.getElementById('plage-fin').value;
+  const rec = document.getElementById('plage-recurrence').value;
+  if (!motif||!date||!debut||!fin) { showNotif('Remplir tous les champs', 'error'); return; }
+  if (debut >= fin) { showNotif('L\'heure de fin doit être après le début', 'error'); return; }
+  plagesBloquees.push({ id: plageCounter++, motif, debut, fin, recurrence: rec, date, actif: true });
+  closeModal('modal-plage');
+  renderPlages();
+  renderAgenda();
+  showNotif(`Plage bloquée : ${motif} de ${debut} à ${fin}`, 'warning');
+}
+
+function togglePlage(id) {
+  const p = plagesBloquees.find(x=>x.id===id);
+  if (p) { p.actif = !p.actif; renderPlages(); renderAgenda(); showNotif(p.actif?'Plage réactivée':'Plage désactivée', 'info'); }
+}
+
+function deletePlage(id) {
+  plagesBloquees = plagesBloquees.filter(x=>x.id!==id);
+  renderPlages(); renderAgenda();
+  showNotif('Plage supprimée', 'info');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+setTopDate();
+renderAgenda();
+renderPatients(patients);
+renderPlages();
+
+// Nav setup
+document.querySelector('.nav-item[onclick="showView(\'plages\')"]').addEventListener('click', () => { renderPlages(); });
+document.querySelector('.nav-item[onclick="showView(\'patients\')"]').addEventListener('click', () => { renderPatients(patients); });
+</script>
+</body>
+</html>
