@@ -379,7 +379,7 @@
         </div>
         <div class="form-group">
           <label>Prénom *</label>
-          <input type="text" id="rdv-prenom" placeholder="ex : Claudine" />
+          <input type="text" id="rdv-prenom" placeholder="ex : Claudine" oninput="checkDoublon()" />
         </div>
       </div>
       <div class="form-group">
@@ -387,6 +387,18 @@
         <input type="date" id="rdv-ddn" oninput="checkDoublon()" />
       </div>
       <div id="doublon-alert"></div>
+      <div id="newpat-block" style="display:none;border:1px dashed #94a3b8;border-radius:8px;padding:10px 12px;margin-bottom:12px">
+        <div style="font-weight:600;font-size:13px;margin-bottom:8px">📁 Création du dossier patient</div>
+        <div class="form-group"><label>Adresse complète *</label><input type="text" id="np-adresse" placeholder="N°, rue, code postal, ville" /></div>
+        <div class="form-row">
+          <div class="form-group"><label>Mutuelle *</label><input type="text" id="np-mutuelle" placeholder="ex : MGEN, aucune…" /></div>
+          <div class="form-group"><label>N° de Sécurité sociale</label><input type="text" id="np-secu" placeholder="15 chiffres" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>E-mail</label><input type="email" id="np-mail" placeholder="facultatif" /></div>
+          <div class="form-group"><label>Médecin traitant</label><input type="text" id="np-medecin" value="Dr MARTIN" /></div>
+        </div>
+      </div>
       <div class="form-row">
         <div class="form-group">
           <label>Date du rendez-vous *</label>
@@ -650,7 +662,7 @@ let rdvs = [
 let patients = [
   // Patients habituels du cabinet
   { id:1,  nom:'FORTUNÉ',     prenom:'Claudine',   ddn:'1962-03-15', tel:'0690112233', secu:'162031509800012', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'Hypertension. Allergie pénicilline. Suivi régulier.', historique:[{date:'2026-01-10',type:'Consultation simple',statut:'ok'},{date:'2025-10-05',type:'Bilan de santé',statut:'ok'}] },
-  { id:2,  nom:'FORTUNÉ',     prenom:'Claudia',    ddn:'1985-08-15', tel:'0690112299', secu:'185081509800011', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'⚠️ Homonyme : FORTUNÉ Claudine (1962) aussi dans le cabinet.', historique:[] },
+  { id:2,  nom:'FORTUNÉ',     prenom:'Claudia',    ddn:'1985-08-15', tel:'0690112299', secu:'185081509800011', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'', _x:'e cabinet.', historique:[] },
   { id:3,  nom:'JOSEPH',      prenom:'Claudette',  ddn:'1960-04-15', tel:'0690334412', secu:'260041509800034', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Diabète type 2. Metformine 1000mg/j. Suivi trimestriel.', historique:[{date:'2026-01-20',type:'Renouvellement ordonnance',statut:'ok'}] },
   { id:4,  nom:'JOSEPH',      prenom:'Emmanuel',   ddn:'1990-12-25', tel:'0690889900', secu:'190122509800078', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'', historique:[] },
   { id:5,  nom:'MONTLOUIS',   prenom:'Gisèle',     ddn:'1965-08-15', tel:'0590776655', secu:'265081509800045', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'Douleurs articulaires chroniques. Bilan sanguin 06/04 — résultats à voir.', historique:[{date:'2026-01-15',type:'Consultation simple',statut:'ok'},{date:'2026-04-06',type:'Consultation simple',statut:'annulé — reporté'}] },
@@ -672,7 +684,7 @@ let patients = [
   { id:21, nom:'PIERRE-LOUIS',prenom:'Jean',       ddn:'1978-07-22', tel:'0690445566', secu:'178072212300045', medecin:'Dr MARTIN', mutuelle:'Harmonie', notes:'', historique:[{date:'2025-02-14',type:'Bilan de santé',statut:'ok'}] },
   { id:22, nom:'ROSETTE',     prenom:'Claire',     ddn:'1966-07-12', tel:'0690775533', secu:'266071209800034', medecin:'Dr MARTIN', mutuelle:'AXA',      notes:'Adressée par Dr VALÈRE (0590 33 44 55) — bilan coronarien urgent — ⚠️ RDV NON SAISI (erreur secrétaire R10)', historique:[] },
   { id:23, nom:'MONTOUT',     prenom:'Raoul',      ddn:'1958-02-07', tel:'0690789090', secu:'158020709800056', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Patient sourd. Contact préféré : SMS. Prévoir interprète pour consultation.', historique:[] },
-  { id:24, nom:'QUIZOS',      prenom:'Martine',    ddn:'1978-04-15', tel:'0690775533', secu:'278041509800034', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'Douleurs dorsales — à créer lors de la simulation R9.', historique:[] },
+  { id:24, nom:'QUIZOS',      prenom:'Martine',    ddn:'1978-04-15', tel:'0690775533', secu:'278041509800034', medecin:'Dr MARTIN', mutuelle:'MGEN',     notes:'Douleurs dorsales.', historique:[] },
   { id:25, nom:'JOACHIM',     prenom:'Fernand',    ddn:'1959-07-03', tel:'0690223344', secu:'159070309800067', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Douleurs dorsales. Sa femme a appelé hier pour lui. Vérifier registre.', historique:[] },
   { id:26, nom:'CAMILLE',     prenom:'Joëlle',     ddn:'1955-03-14', tel:'0690445566', secu:'255031409800012', medecin:'Dr MARTIN', mutuelle:'Harmonie', notes:'Palpitations depuis 1 semaine. Mari a appelé pour elle.', historique:[] },
   { id:27, nom:'DESTIN',      prenom:'Marlène',    ddn:'1958-08-03', tel:'0690554433', secu:'258080309800023', medecin:'Dr MARTIN', mutuelle:'CPAM',     notes:'Traitement Amlodipine 5mg (hypertension). Ordonnance expirée depuis 3 semaines — arrêt traitement.', historique:[] },
@@ -838,6 +850,9 @@ function openNewRdvModal() {
   document.getElementById('rdv-note').value = '';
   document.getElementById('doublon-alert').innerHTML = '';
   document.getElementById('modal-rdv-alert').innerHTML = '';
+  ['np-adresse','np-mutuelle','np-secu','np-mail'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('np-medecin').value='Dr MARTIN';
+  document.getElementById('newpat-block').style.display='none';
   setUrgence('normal', document.querySelector('.urgence-btn.normal'));
   populateHeures('rdv-heure');
   openModal('modal-rdv');
@@ -866,20 +881,26 @@ function setUrgence(val, el) {
   el.classList.add('active');
 }
 
-function checkDoublon() {
+function findPatient() {
   const nom = document.getElementById('rdv-nom').value.trim().toUpperCase();
+  const prenom = document.getElementById('rdv-prenom').value.trim().toLowerCase();
+  const ddn = document.getElementById('rdv-ddn').value;
+  return patients.find(p => p.nom.toUpperCase()===nom && p.ddn===ddn && (!prenom || p.prenom.toLowerCase()===prenom));
+}
+function checkDoublon() {
+  const nom = document.getElementById('rdv-nom').value.trim();
   const ddn = document.getElementById('rdv-ddn').value;
   const alert = document.getElementById('doublon-alert');
-  if (!nom) { alert.innerHTML = ''; return; }
-  const match = patients.filter(p => p.nom.toUpperCase() === nom);
-  if (match.length > 1) {
-    alert.innerHTML = `<div class="alert-msg alert-warning">⚠️ <strong>Homonyme détecté !</strong> ${match.length} patients portent ce nom. Vérifier la date de naissance.</div>`;
-  } else if (match.length === 1 && ddn && match[0].ddn !== ddn) {
-    alert.innerHTML = `<div class="alert-msg alert-danger">❌ La date de naissance ne correspond pas au dossier. Vérifier l'identité.</div>`;
-  } else if (match.length === 1) {
-    alert.innerHTML = `<div class="alert-msg alert-success">✅ Patient identifié : ${match[0].prenom} ${match[0].nom}, né(e) le ${new Date(match[0].ddn).toLocaleDateString('fr-FR')}</div>`;
+  const block = document.getElementById('newpat-block');
+  if (!nom || !ddn) { alert.innerHTML = ''; block.style.display='none'; return; }
+  const p = findPatient();
+  if (p) {
+    alert.innerHTML = `<div class="alert-msg alert-success">✅ Dossier trouvé : ${p.nom} ${p.prenom}, né(e) le ${new Date(p.ddn+'T12:00:00').toLocaleDateString('fr-FR')}</div>`;
+    block.style.display='none';
+    if (!document.getElementById('rdv-tel').value) document.getElementById('rdv-tel').value = p.tel;
   } else {
-    alert.innerHTML = `<div class="alert-msg alert-info">ℹ️ Nouveau patient — un dossier sera créé.</div>`;
+    alert.innerHTML = `<div class="alert-msg alert-info">ℹ️ Aucun dossier avec ce nom et cette date de naissance. Pour un nouveau patient, complétez le dossier ci-dessous.</div>`;
+    block.style.display='block';
   }
 }
 
@@ -902,7 +923,7 @@ function saveRdv() {
   // Vérifier doublon planning
   const conflict = rdvs.find(r => r.date===date && r.heure===heure && r.statut!=='annule');
   if (conflict) {
-    alertEl.innerHTML = `<div class="alert-msg alert-danger">❌ <strong>Conflit détecté !</strong> Le créneau ${heure} le ${new Date(date).toLocaleDateString('fr-FR')} est déjà occupé par ${conflict.nom} ${conflict.prenom}.</div>`;
+    alertEl.innerHTML = `<div class="alert-msg alert-danger">❌ <strong>Conflit détecté !</strong> Le créneau ${heure} le ${new Date(date+'T12:00:00').toLocaleDateString('fr-FR')} est déjà occupé par ${conflict.nom} ${conflict.prenom}.</div>`;
     return;
   }
 
@@ -913,11 +934,23 @@ function saveRdv() {
     return;
   }
 
+  let pat = findPatient();
+  if (!pat) {
+    const adr = document.getElementById('np-adresse').value.trim();
+    const mut = document.getElementById('np-mutuelle').value.trim();
+    if (!adr || !mut) {
+      alertEl.innerHTML = '<div class="alert-msg alert-danger">❌ Nouveau patient : l\'adresse et la mutuelle sont obligatoires pour créer le dossier.</div>';
+      return;
+    }
+    pat = { id: Math.max(...patients.map(x=>x.id))+1, nom: nom.toUpperCase(), prenom, ddn, tel, secu: document.getElementById('np-secu').value.trim() || '—', medecin: document.getElementById('np-medecin').value.trim() || 'Dr MARTIN', mutuelle: mut, adresse: adr, mail: document.getElementById('np-mail').value.trim(), notes:'', historique:[] };
+    patients.push(pat);
+    renderPatients(patients);
+  }
   const newRdv = { id: rdvCounter++, nom: nom.toUpperCase(), prenom, ddn, date, heure, type, urgence: selectedUrgence, tel, note, statut:'confirme', createdAt: new Date().toISOString(), modifs:[] };
   rdvs.push(newRdv);
   closeModal('modal-rdv');
   renderAgenda();
-  showNotif(`Rdv enregistré : ${nom.toUpperCase()} ${prenom} le ${new Date(date).toLocaleDateString('fr-FR')} à ${heure}`, 'success');
+  showNotif(`Rdv enregistré : ${nom.toUpperCase()} ${prenom} le ${new Date(date+'T12:00:00').toLocaleDateString('fr-FR')} à ${heure}`, 'success');
 }
 
 // ============================================================
@@ -934,7 +967,7 @@ function openDetailRdv(id) {
   body.innerHTML = `
     <div style="margin-bottom:14px;">
       <div style="font-size:18px;font-weight:800;">${rdv.prenom} ${rdv.nom}</div>
-      <div style="font-size:12px;color:var(--muted);margin-top:2px;">Né(e) le ${new Date(rdv.ddn).toLocaleDateString('fr-FR')} · ${rdv.tel}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px;">Né(e) le ${new Date(rdv.ddn+'T12:00:00').toLocaleDateString('fr-FR')} · ${rdv.tel}</div>
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
         <span class="badge ${badgeCls}">${badgeTxt}</span>
         ${urgBadge}
@@ -942,7 +975,7 @@ function openDetailRdv(id) {
       </div>
     </div>
     <div class="divider"></div>
-    <div class="info-row"><span class="label">📅 Date</span><span class="value">${new Date(rdv.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</span></div>
+    <div class="info-row"><span class="label">📅 Date</span><span class="value">${new Date(rdv.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</span></div>
     <div class="info-row"><span class="label">🕐 Heure</span><span class="value">${rdv.heure}</span></div>
     <div class="info-row"><span class="label">📋 Type</span><span class="value">${rdv.type}</span></div>
     ${rdv.note ? `<div class="info-row"><span class="label">📝 Note</span><span class="value" style="max-width:280px;text-align:right">${rdv.note}</span></div>` : ''}
@@ -1007,7 +1040,7 @@ function confirmAnnuler() {
   const rdv = rdvs.find(r => r.id===cancellingRdvId);
   if (!rdv) return;
   rdv.statut = 'annule';
-  rdv.modifs.push({ date: new Date().toISOString(), motif, note: note + (report ? ` | Report proposé : ${new Date(report).toLocaleDateString('fr-FR')}` : '') });
+  rdv.modifs.push({ date: new Date().toISOString(), motif, note: note + (report ? ` | Report proposé : ${new Date(report+'T12:00:00').toLocaleDateString('fr-FR')}` : '') });
   closeModal('modal-annuler-rdv');
   renderAgenda();
   showNotif(`Rdv annulé et tracé : ${rdv.nom} ${rdv.prenom}`, 'warning');
@@ -1032,9 +1065,9 @@ function renderPatients(list) {
         <div class="patient-avatar" style="background:${bg};color:${fg}">${initials}</div>
         <div>
           <div class="pc-name">${p.nom} ${p.prenom}</div>
-          <div class="pc-ddn">Né(e) le ${new Date(p.ddn).toLocaleDateString('fr-FR')} · ${age} ans</div>
+          <div class="pc-ddn">Né(e) le ${new Date(p.ddn+'T12:00:00').toLocaleDateString('fr-FR')} · ${age} ans</div>
         </div>
-        ${hasHomo?'<span class="badge badge-orange" style="margin-left:auto">⚠️ Homon.</span>':''}
+        
       </div>
       <div class="pc-info">
         <span>📞 ${p.tel}</span>
@@ -1042,6 +1075,31 @@ function renderPatients(list) {
       </div>
     </div>`;
   }).join('');
+}
+
+function editPatient(id) {
+  const p = patients.find(x=>x.id===id); if (!p) return;
+  const f = (k,l,v)=>`<div class="form-group"><label>${l}</label><input type="text" id="pe-${k}" value="${String(v||'').replace(/"/g,'&quot;')}" /></div>`;
+  document.getElementById('patient-edit').innerHTML = `<div class="info-card" style="margin-bottom:12px">
+    <h4>Modifier la fiche</h4>
+    <div class="form-row">${f('nom','Nom',p.nom)}${f('prenom','Prénom',p.prenom)}</div>
+    <div class="form-row"><div class="form-group"><label>Date de naissance</label><input type="date" id="pe-ddn" value="${p.ddn}" /></div>${f('tel','Téléphone',p.tel)}</div>
+    ${f('adresse','Adresse',p.adresse)}
+    <div class="form-row">${f('mutuelle','Mutuelle',p.mutuelle)}${f('secu','N° Sécurité sociale',p.secu)}</div>
+    <div class="form-row">${f('mail','E-mail',p.mail)}${f('medecin','Médecin traitant',p.medecin)}</div>
+    <div class="form-group"><label>Notes</label><textarea id="pe-notes" rows="2">${p.notes||''}</textarea></div>
+    <button class="btn btn-ghost" onclick="document.getElementById('patient-edit').innerHTML=''">Annuler</button>
+    <button class="btn btn-primary" onclick="savePatient(${p.id})">✅ Enregistrer</button></div>`;
+}
+function savePatient(id) {
+  const p = patients.find(x=>x.id===id); if (!p) return;
+  const oldNom=p.nom, oldPrenom=p.prenom;
+  ['nom','prenom','ddn','tel','adresse','mutuelle','secu','mail','medecin','notes'].forEach(k=>{ p[k]=document.getElementById('pe-'+k).value.trim(); });
+  p.nom = p.nom.toUpperCase();
+  rdvs.forEach(r=>{ if (r.nom===oldNom && r.prenom===oldPrenom){ r.nom=p.nom; r.prenom=p.prenom; r.ddn=p.ddn; r.tel=p.tel; } });
+  showNotif('Fiche patient mise à jour : '+p.nom+' '+p.prenom,'success');
+  renderPatients(patients);
+  showPatientDetail(id);
 }
 
 function filterPatients() {
@@ -1066,23 +1124,27 @@ function showPatientDetail(id) {
       <div class="patient-big-avatar" style="background:${bg};color:${fg}">${initials}</div>
       <div style="flex:1">
         <div class="pd-name">${p.nom} ${p.prenom}</div>
-        <div class="pd-meta">Né(e) le ${new Date(p.ddn).toLocaleDateString('fr-FR')} · ${age} ans · 📞 ${p.tel}</div>
+        <div class="pd-meta">Né(e) le ${new Date(p.ddn+'T12:00:00').toLocaleDateString('fr-FR')} · ${age} ans · 📞 ${p.tel}</div>
         <div class="pd-badges">
           <span class="badge badge-blue">🏥 ${p.mutuelle}</span>
           <span class="badge badge-green">Suivi : ${p.medecin}</span>
-          ${hasHomo?'<span class="badge badge-orange">⚠️ Homonyme présent dans le dossier</span>':''}
+          
         </div>
       </div>
     </div>
+    <div style="margin:0 0 12px"><button class="btn btn-primary" onclick="editPatient(${p.id})">✏️ Modifier la fiche</button></div>
+    <div id="patient-edit"></div>
     <div class="rgpd-notice">🔒 <strong>RGPD :</strong> Données confidentielles — accès et transmission soumis au consentement du patient.</div>
     <div class="info-grid">
       <div class="info-card">
         <h4>Identité administrative</h4>
         <div class="info-row"><span class="label">Nom de naissance</span><span class="value">${p.nom}</span></div>
         <div class="info-row"><span class="label">Prénom</span><span class="value">${p.prenom}</span></div>
-        <div class="info-row"><span class="label">Date de naissance</span><span class="value">${new Date(p.ddn).toLocaleDateString('fr-FR')}</span></div>
+        <div class="info-row"><span class="label">Date de naissance</span><span class="value">${new Date(p.ddn+'T12:00:00').toLocaleDateString('fr-FR')}</span></div>
         <div class="info-row"><span class="label">N° Sécurité Sociale</span><span class="value" style="font-family:'DM Mono',monospace;font-size:12px">${p.secu}</span></div>
         <div class="info-row"><span class="label">Mutuelle</span><span class="value">${p.mutuelle}</span></div>
+        <div class="info-row"><span class="label">Adresse</span><span class="value">${p.adresse||'—'}</span></div>
+        <div class="info-row"><span class="label">E-mail</span><span class="value">${p.mail||'—'}</span></div>
       </div>
       <div class="info-card">
         <h4>Informations cabinet</h4>
@@ -1098,7 +1160,7 @@ function showPatientDetail(id) {
         .sort((a,b)=>b.date.localeCompare(a.date))
         .slice(0,8)
         .map(h=>`<div class="history-item">
-          <div class="h-date">${new Date(h.date).toLocaleDateString('fr-FR')}</div>
+          <div class="h-date">${new Date(h.date+'T12:00:00').toLocaleDateString('fr-FR')}</div>
           <div class="h-dot" style="background:${h.statut==='annulé'?'#94a3b8':h.statut==='ok'||h.statut==='confirmé'?'#16a34a':'#3b82f6'}"></div>
           <div class="h-info">${h.type}</div>
           <span class="badge ${h.statut==='annulé'?'badge-gray':'badge-green'}" style="font-size:10px">${h.statut}</span>
@@ -1122,7 +1184,7 @@ function renderPlages() {
       <div style="font-size:22px">🔒</div>
       <div class="plage-info">
         <div class="plage-label">${p.motif}</div>
-        <div class="plage-time">${new Date(p.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} · ${p.debut} – ${p.fin}</div>
+        <div class="plage-time">${new Date(p.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} · ${p.debut} – ${p.fin}</div>
         <div style="margin-top:4px">${p.recurrence==='weekly'?'<span class="badge badge-blue">Récurrent</span>':'<span class="badge badge-gray">Ponctuel</span>'}</div>
       </div>
       <div style="display:flex;gap:6px">
